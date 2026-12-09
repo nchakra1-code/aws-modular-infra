@@ -1,0 +1,40 @@
+# ---------- Terraform ----------
+# Provider and module downloads (created by terraform init)
+.terraform/
+
+# State and state backups (state lives in the S3 backend, never in git)
+*.tfstate
+*.tfstate.*
+
+# Saved plans (can contain resource details and secrets)
+*.tfplan
+
+# Crash logs
+crash.log
+crash.*.log
+
+# Variable files (may hold environment values or secrets)
+*.tfvars
+*.tfvars.json
+
+# CLI config (can contain registry tokens)
+.terraformrc
+terraform.rc
+
+# Provider lock files: committed for environments only, not for reusable
+# modules or examples
+modules/**/.terraform.lock.hcl
+examples/**/.terraform.lock.hcl
+
+# ---------- Build output ----------
+# Lambda zips built by modules/lambda (archive_file)
+.build/
+
+# ---------- Python ----------
+__pycache__/
+*.pyc
+
+# ---------- OS / editor ----------
+.DS_Store
+.idea/
+.vscode/

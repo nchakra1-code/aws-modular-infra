@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pure Michigan Wonders</title>
+  <meta name="description" content="A friendly hello to Niladri and a tour of Michigan's natural attractions.">
+  <style>
+    :root {
+      --ink: #14213d;
+      --ink-soft: #4a5672;
+      --paper: #f7f4ee;
+      --card: #ffffff;
+      --lake: #0f6c8c;
+      --lake-deep: #0a3d62;
+      --sand: #e9c46a;
+      --forest: #2a7f62;
+      --sunset: #e76f51;
+      --line: rgba(20, 33, 61, 0.1);
+      --shadow: 0 10px 30px rgba(10, 61, 98, 0.12);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ink: #eef2f7;
+        --ink-soft: #b4c0d3;
+        --paper: #0d1726;
+        --card: #15233a;
+        --line: rgba(238, 242, 247, 0.1);
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      line-height: 1.6;
+    }
+
+    /* ---------- Hero ---------- */
+    .hero {
+      position: relative;
+      min-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 48px 16px 160px;
+      color: #fff;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 75% 28%, rgba(255, 214, 140, 0.9) 0 70px, rgba(255, 214, 140, 0) 160px),
+        linear-gradient(180deg, #ff9a76 0%, #f4a261 28%, #6d9dc5 62%, #0a3d62 100%);
+    }
+
+    .hero .eyebrow {
+      font-size: 0.85rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      opacity: 0.9;
+      margin: 0 0 12px;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(2.4rem, 7vw, 5rem);
+      line-height: 1.05;
+      font-weight: 800;
+      text-shadow: 0 4px 24px rgba(10, 61, 98, 0.45);
+    }
+
+    .hero h1 .wave {
+      display: inline-block;
+      animation: wave 2.4s ease-in-out infinite;
+      transform-origin: 70% 70%;
+    }
+
+    @keyframes wave {
+      0%, 60%, 100% { transform: rotate(0deg); }
+      10%, 30% { transform: rotate(14deg); }
+      20% { transform: rotate(-8deg); }
+      40% { transform: rotate(-4deg); }
+      50% { transform: rotate(10deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero h1 .wave { animation: none; }
+      html { scroll-behavior: auto; }
+    }
+
+    .hero p.lead {
+      max-width: 640px;
+      margin: 20px auto 32px;
+      font-size: clamp(1.05rem, 2.4vw, 1.3rem);
+      opacity: 0.95;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 14px 28px;
+      border-radius: 999px;
+      background: #fff;
+      color: var(--lake-deep);
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: 0 8px 24px rgba(10, 61, 98, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(10, 61, 98, 0.45); }
+
+    .landscape {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      width: 100%;
+      height: 180px;
+      display: block;
+    }
+
+    /* ---------- Layout ---------- */
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    section { padding: 64px 0 16px; }
+
+    .section-title {
+      text-align: center;
+      margin: 0 0 8px;
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+    }
+
+    .section-sub {
+      text-align: center;
+      color: var(--ink-soft);
+      max-width: 680px;
+      margin: 0 auto 40px;
+    }
+
+    /* ---------- Stats ---------- */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-top: -72px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .stat {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 22px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--line);
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 2rem;
+      color: var(--lake);
+      line-height: 1.1;
+    }
+
+    .stat span { color: var(--ink-soft); font-size: 0.95rem; }
+
+    /* ---------- Attraction cards ---------- */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 24px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .card:hover { transform: translateY(-6px); box-shadow: 0 18px 40px rgba(10, 61, 98, 0.2); }
+
+    .card .art {
+      height: 150px;
+      display: flex;
+      align-items: flex-end;
+      padding: 14px 18px;
+      color: #fff;
+      font-size: 2.6rem;
+      position: relative;
+    }
+
+    .card .art .tag {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--lake-deep);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .dunes    { background: linear-gradient(160deg, #f6d186 0%, #e9a84c 55%, #2f80a8 100%); }
+    .rocks    { background: linear-gradient(160deg, #f28f3b 0%, #c8553d 40%, #2b6e8f 100%); }
+    .island   { background: linear-gradient(160deg, #a8dadc 0%, #457b9d 60%, #1d3557 100%); }
+    .falls    { background: linear-gradient(160deg, #c08a52 0%, #8a5a2b 45%, #2a7f62 100%); }
+    .royale   { background: linear-gradient(160deg, #6c8ea4 0%, #2d4a66 55%, #13293d 100%); }
+    .porkies  { background: linear-gradient(160deg, #e76f51 0%, #8f2d56 45%, #264653 100%); }
+    .spring   { background: linear-gradient(160deg, #7fe3d8 0%, #1fa5a0 50%, #0b5563 100%); }
+    .holland  { background: linear-gradient(160deg, #ffb4a2 0%, #e5383b 45%, #1b4965 100%); }
+
+    .card .body { padding: 20px 22px 24px; flex: 1; display: flex; flex-direction: column; }
+
+    .card h3 { margin: 0 0 4px; font-size: 1.3rem; }
+
+    .card .where {
+      color: var(--forest);
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin: 0 0 10px;
+    }
+
+    .card p { margin: 0 0 14px; color: var(--ink-soft); }
+
+    .card .tip {
+      margin-top: auto;
+      font-size: 0.9rem;
+      background: rgba(42, 127, 98, 0.1);
+      border-left: 4px solid var(--forest);
+      padding: 10px 12px;
+      border-radius: 8px;
+      color: var(--ink);
+    }
+
+    /* ---------- Seasons ---------- */
+    .seasons {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .season {
+      border-radius: 18px;
+      padding: 22px;
+      color: #fff;
+      box-shadow: var(--shadow);
+    }
+
+    .season h4 { margin: 0 0 6px; font-size: 1.15rem; }
+    .season p { margin: 0; opacity: 0.95; font-size: 0.95rem; }
+
+    .spring-s { background: linear-gradient(135deg, #52b788, #2d6a4f); }
+    .summer-s { background: linear-gradient(135deg, #48cae4, #0077b6); }
+    .fall-s   { background: linear-gradient(135deg, #f4a261, #c1440e); }
+    .winter-s { background: linear-gradient(135deg, #8d99ae, #2b2d42); }
+
+    /* ---------- Footer ---------- */
+    footer {
+      margin-top: 72px;
+      padding: 40px 16px;
+      text-align: center;
+      color: #dbe7f0;
+      background: var(--lake-deep);
+    }
+
+    footer p { margin: 4px 0; }
+    footer .small { font-size: 0.85rem; opacity: 0.75; }
+    /* ---------- Live API card ---------- */
+    .api-card {
+      margin-top: 24px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      padding: 24px;
+    }
+
+    .api-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .api-head h2 { margin: 0; font-size: 1.4rem; }
+    .api-head p { margin: 4px 0 0; color: var(--ink-soft); font-size: 0.95rem; }
+    .api-head code { font-size: 0.9em; }
+
+    .api-btn {
+      border: 0;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+      padding: 12px 24px;
+      border-radius: 999px;
+      color: #fff;
+      background: var(--lake);
+      box-shadow: 0 6px 18px rgba(15, 108, 140, 0.35);
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .api-btn:hover { transform: translateY(-2px); }
+    .api-btn:disabled { opacity: 0.6; cursor: wait; transform: none; }
+
+    .api-status {
+      margin: 16px 0 0;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+
+    .api-status.ok { color: var(--forest); }
+    .api-status.err { color: var(--sunset); }
+
+    .api-message {
+      margin: 12px 0 0;
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+
+    .api-fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin: 16px 0 0;
+    }
+
+    .api-fields div {
+      background: var(--paper);
+      border-radius: 12px;
+      padding: 10px 14px;
+      min-width: 0;
+    }
+
+    .api-fields dt { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+    .api-fields dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+
+    .api-raw {
+      margin: 16px 0 0;
+      padding: 14px;
+      border-radius: 12px;
+      background: #0a1626;
+      color: #cfe3f2;
+      font-size: 0.85rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header class="hero">
+    <p class="eyebrow">A note from the Great Lakes State</p>
+    <h1>How are you, Niladri? <span class="wave" aria-hidden="true">👋</span></h1>
+    <p class="lead">
+      Hope your day is going great! Take a short break and wander through some of the most
+      beautiful natural places in Michigan, from towering sand dunes to crystal-clear springs.
+    </p>
+    <a class="btn" href="#attractions">Explore Michigan</a>
+
+    <!-- Hills, pines and lake waves (inline SVG, no external images) -->
+    <svg class="landscape" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true">
+      <path fill="#2d6a4f" opacity="0.55" d="M0,110 L160,60 L300,100 L460,40 L640,95 L820,50 L1000,100 L1180,45 L1340,90 L1440,70 L1440,180 L0,180 Z"/>
+      <g fill="#1b4332" opacity="0.85">
+        <polygon points="90,120 110,70 130,120"/><polygon points="120,125 145,62 170,125"/>
+        <polygon points="1230,118 1252,64 1274,118"/><polygon points="1265,124 1290,58 1315,124"/>
+        <polygon points="700,122 718,80 736,122"/>
+      </g>
+      <path fill="#0f6c8c" d="M0,130 C240,110 480,150 720,130 C960,110 1200,150 1440,128 L1440,180 L0,180 Z"/>
+      <path fill="var(--paper)" d="M0,155 C240,140 480,172 720,155 C960,138 1200,170 1440,152 L1440,180 L0,180 Z"/>
+    </svg>
+  </header>
+
+  <main>
+    <div class="stats" aria-label="Michigan at a glance">
+      <div class="stat"><strong>4 of 5</strong><span>Great Lakes touch Michigan</span></div>
+      <div class="stat"><strong>3,200+ mi</strong><span>of freshwater shoreline, the most of any U.S. state</span></div>
+      <div class="stat"><strong>11,000+</strong><span>inland lakes</span></div>
+      <div class="stat"><strong>≤ 85 mi</strong><span>from anywhere in the state to a Great Lake</span></div>
+    </div>
+
+    <section class="api-card" id="live-api" aria-live="polite">
+      <div class="api-head">
+        <div>
+          <h2>⚡ Live from Lambda</h2>
+          <p>Calls <code>GET /api/hello</code> through CloudFront to the <code>neelc-api</code> function.</p>
+        </div>
+        <button class="api-btn" id="api-call" type="button">Call the API</button>
+      </div>
+
+      <p class="api-status" id="api-status">Not called yet. Click the button.</p>
+
+      <div id="api-result" hidden>
+        <p class="api-message" id="api-message"></p>
+        <dl class="api-fields">
+          <div><dt>HTTP status</dt><dd id="api-http"></dd></div>
+          <div><dt>Round trip</dt><dd id="api-latency"></dd></div>
+          <div><dt>Server time (UTC)</dt><dd id="api-time"></dd></div>
+          <div><dt>Request ID</dt><dd id="api-request-id"></dd></div>
+        </dl>
+        <pre class="api-raw" id="api-raw"></pre>
+      </div>
+    </section>
+
+    <section id="attractions">
+      <h2 class="section-title">Natural Attractions in Michigan</h2>
+      <p class="section-sub">
+        Two peninsulas, four Great Lakes and endless forests. Here are eight places that show why
+        Michigan is a paradise for nature lovers.
+      </p>
+
+      <div class="grid">
+        <article class="card">
+          <div class="art dunes"><span class="tag">Lower Peninsula</span>🏜️</div>
+          <div class="body">
+            <h3>Sleeping Bear Dunes</h3>
+            <p class="where">National Lakeshore · near Empire</p>
+            <p>Massive sand bluffs rise about 450 feet above Lake Michigan. Climb the famous Dune Climb,
+              drive the Pierce Stocking Scenic Drive, and watch the sun set over turquoise water.</p>
+            <div class="tip">Tip: the Empire Bluff Trail gives one of the best views for the least effort.</div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="art rocks"><span class="tag">Upper Peninsula</span>🪨</div>
+          <div class="body">
+            <h3>Pictured Rocks</h3>
+            <p class="where">National Lakeshore · Munising</p>
+            <p>America's first national lakeshore: miles of sandstone cliffs streaked with red, orange and
+              green minerals, plus sea caves, arches and waterfalls tumbling into Lake Superior.</p>
+            <div class="tip">Tip: see the cliffs from the water on a boat cruise or a guided kayak tour.</div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="art island"><span class="tag">Straits of Mackinac</span>🚲</div>
+          <div class="body">
+            <h3>Mackinac Island</h3>
+            <p class="where">Lake Huron · reached by ferry</p>
+            <p>Cars have been banned here since 1898, so you explore by bike, on foot or by horse-drawn
+              carriage. Don't miss Arch Rock, a natural limestone arch high above the water.</p>
+            <div class="tip">Tip: the 8-mile loop around the island on M-185 is perfect by bike.</div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="art falls"><span class="tag">Upper Peninsula</span>💧</div>
+          <div class="body">
+            <h3>Tahquamenon Falls</h3>
+            <p class="where">State Park · near Paradise</p>
+            <p>The Upper Falls are more than 200 feet wide with a drop of nearly 50 feet. Tannins from
+              cedar swamps give the water its famous root-beer amber color.</p>
+            <div class="tip">Tip: walk the 4-mile river trail that links the Upper and Lower Falls.</div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="art royale"><span class="tag">Lake Superior</span>🐺</div>
+          <div class="body">
+            <h3>Isle Royale</h3>
+            <p class="where">National Park · by ferry or seaplane</p>
+            <p>A remote wilderness island known for its moose and wolves, rugged trails and quiet
+              lakes. It's one of the least-visited national parks, which makes it wonderfully peaceful.</p>
+            <div class="tip">Tip: the park closes in winter; plan a visit between late spring and early fall.</div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="art porkies"><span class="tag">Upper Peninsula</span>⛰️</div>
+          <div class="body">
+            <h3>Porcupine Mountains</h3>
+            <p class="where">Wilderness State Park · Ontonagon</p>
+            <p>The "Porkies" protect one of the largest old-growth forests in the Midwest. The view over
+              the Lake of the Clouds, cradled between forested ridges, is unforgettable.</p>
+            <div class="tip">Tip: visit in early October when the hillsides blaze with fall color.</div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="art spring"><span class="tag">Upper Peninsula</span>🐟</div>
+          <div class="body">
+            <h3>Kitch-iti-kipi</h3>
+            <p class="where">"The Big Spring" · Palms Book State Park</p>
+            <p>Michigan's largest freshwater spring is about 40 feet deep and so clear you can watch trout
+              swim over the bubbling sand below. It never freezes, even in winter.</p>
+            <div class="tip">Tip: ride the self-operated observation raft across the spring.</div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="art holland"><span class="tag">Lower Peninsula</span>🌅</div>
+          <div class="body">
+            <h3>Holland State Park</h3>
+            <p class="where">Lake Michigan shore · Holland</p>
+            <p>Soft sandy beaches, warm summer water and the iconic "Big Red" lighthouse make this
+              one of the most loved sunset spots on the Lake Michigan coast.</p>
+            <div class="tip">Tip: climb Mount Pisgah's boardwalk for a panoramic view of Big Red.</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="section-title">Michigan in Every Season</h2>
+      <p class="section-sub">There's no wrong time to visit. Each season paints the state differently.</p>
+      <div class="seasons">
+        <div class="season spring-s"><h4>🌷 Spring</h4><p>Waterfalls roar with snowmelt and tulips bloom across Holland.</p></div>
+        <div class="season summer-s"><h4>☀️ Summer</h4><p>Beaches, kayaking, island hopping and long golden sunsets.</p></div>
+        <div class="season fall-s"><h4>🍁 Fall</h4><p>Brilliant forest colors, especially across the Upper Peninsula.</p></div>
+        <div class="season winter-s"><h4>❄️ Winter</h4><p>Snowshoeing, frozen waterfalls and quiet, snowy trails.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p><strong>Have a wonderful day, Niladri!</strong> 🌲🌊</p>
+    <p class="small">Served from Amazon S3 through CloudFront · www.neelc.xyz</p>
+  </footer>
+
+  <script>
+    (function () {
+      var API_PATH = "/api/hello"; // relative: same CloudFront distribution as this page
+      var btn = document.getElementById("api-call");
+      var statusEl = document.getElementById("api-status");
+      var result = document.getElementById("api-result");
+
+      function setText(id, value) {
+        document.getElementById(id).textContent = value == null || value === "" ? "—" : String(value);
+      }
+
+      function setStatus(text, kind) {
+        statusEl.textContent = text;
+        statusEl.className = "api-status" + (kind ? " " + kind : "");
+      }
+
+      btn.addEventListener("click", async function () {
+        btn.disabled = true;
+        setStatus("Calling " + API_PATH + " …");
+        var started = performance.now();
+
+        try {
+          var res = await fetch(API_PATH, { headers: { Accept: "application/json" }, cache: "no-store" });
+          var ms = Math.round(performance.now() - started);
+          var text = await res.text();
+          var data = null;
+          try { data = JSON.parse(text); } catch (e) { /* not JSON */ }
+
+          setText("api-http", res.status + " " + res.statusText);
+          setText("api-latency", ms + " ms");
+          setText("api-message", data && (data.message || data.error) || "The response was not JSON.");
+          setText("api-time", data && data.time);
+          setText("api-request-id", data && data.request_id);
+          document.getElementById("api-raw").textContent = data ? JSON.stringify(data, null, 2) : text.slice(0, 2000);
+          result.hidden = false;
+
+          if (res.ok && data) {
+            setStatus("✅ Response received at " + new Date().toLocaleTimeString() + ".", "ok");
+          } else {
+            setStatus("⚠️ The API returned HTTP " + res.status + ".", "err");
+          }
+        } catch (err) {
+          result.hidden = true;
+          setStatus("❌ Could not reach the API: " + err.message, "err");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    })();
+  </script>
+
+</body>
+</html>
