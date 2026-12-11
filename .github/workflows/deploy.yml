@@ -1,0 +1,144 @@
+name: Deploy dev
+
+# Manual only: Actions -> "Deploy dev" -> Run workflow (branch: main).
+#   1. plan   (github-terraform-plan role)  saves the plan and lists the changes
+#   2. apply  (environment "dev", github-terraform-apply role) waits for approval,
+#             applies exactly that saved plan, uploads the site, invalidates
+#             CloudFront and smoke-tests the URLs.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+env:
+  TF_VERSION: 1.17.2
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+jobs:
+  plan:
+    name: plan
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      id-token: write # OIDC token for github-terraform-plan
+    defaults:
+      run:
+        working-directory: environment/dev
+    outputs:
+      has_changes: ${{ steps.plan.outputs.has_changes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_PLAN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - run: terraform init -lockfile=readonly
+      - name: terraform plan
+        id: plan
+        run: |
+          set +e
+          terraform plan -no-color -lock-timeout=5m -detailed-exitcode -out=tfplan > plan.txt 2>&1
+          code=$?
+          set -e
+          {
+            echo "## terraform plan (dev)"
+            echo "Review this list before approving the **apply** job."
+            echo '```'
+            grep -E '^\s+# .*(will be|must be)|^Plan:|^No changes|^Changes to Outputs' plan.txt || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in
+            0) echo "has_changes=false" >> "$GITHUB_OUTPUT" ;;
+            2) echo "has_changes=true"  >> "$GITHUB_OUTPUT" ;;
+            *) grep -E -A12 '^(│ )?Error' plan.txt || tail -40 plan.txt; exit 1 ;;
+          esac
+          grep -E '^Plan:|^No changes' plan.txt
+      # The saved plan needs the Lambda zip it was made from: apply reads it from disk.
+      # The plan file holds resource details and the repo is public, so keep it 1 day only.
+      - name: upload plan
+        if: steps.plan.outputs.has_changes == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dev-tfplan
+          path: |
+            environment/dev/tfplan
+            environment/dev/.build/
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
+
+  apply:
+    name: apply + publish site
+    runs-on: ubuntu-latest
+    needs: plan
+    environment: dev # waits for approval; OIDC sub = repo:<owner>/<repo>:environment:dev
+    permissions:
+      contents: read
+      id-token: write # OIDC token for github-terraform-apply
+    defaults:
+      run:
+        working-directory: environment/dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_APPLY }}
+          aws-region: ${{ env.AWS_REGION }}
+      - run: terraform init -lockfile=readonly
+
+      - name: download plan
+        if: needs.plan.outputs.has_changes == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: dev-tfplan
+          path: environment/dev
+
+      - name: terraform apply (saved plan)
+        if: needs.plan.outputs.has_changes == 'true'
+        run: terraform apply -no-color -lock-timeout=5m tfplan
+
+      - name: upload site to S3
+        run: |
+          bucket="$(terraform output -raw ui_bucket_id)"
+          aws s3 sync site/ "s3://${bucket}/" --no-progress
+
+      - name: invalidate CloudFront
+        run: |
+          dist="$(terraform output -raw cloudfront_distribution_id)"
+          aws cloudfront create-invalidation --distribution-id "$dist" --paths "/*" \
+            --query 'Invalidation.Id' --output text
+
+      - name: smoke test
+        run: |
+          api_url="$(terraform output -raw api_url)"
+          check() {
+            for i in $(seq 1 10); do
+              code="$(curl -s -o /dev/null -w '%{http_code}' "$1" || true)"
+              echo "$1 -> HTTP $code"
+              [ "$code" = "200" ] && return 0
+              sleep 30
+            done
+            return 1
+          }
+          urls="$(terraform output -json app_urls | jq -r '.[] + "/"') $api_url"
+          echo "## Deployed" >> "$GITHUB_STEP_SUMMARY"
+          for u in $urls; do
+            check "$u"
+            echo "- $u" >> "$GITHUB_STEP_SUMMARY"
+          done

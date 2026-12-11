@@ -16,4 +16,5 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `tags` must include `Owner` and `Environment` (dev/stage/prod).
 
 ### Changed
+- The zip is built with `output_file_mode = "0666"`, so `source_code_hash` is the same on every OS (local Mac and CI runners no longer show a spurious code update).
 - **Requires AWS provider >= 6.28** (was >= 5.0), for `invoked_via_function_url`.

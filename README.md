@@ -31,6 +31,9 @@ Reusable Terraform modules for AWS, shared by every team in the organization.
 ├── examples/
 │   ├── basic/               # Runnable example of the VPC module
 │   └── s3-cloudfront-website/  # S3 + CloudFront static website
+├── .github/workflows/
+│   ├── ci.yml               # Pull request checks: fmt, validate, tflint, trivy, ruff, plan
+│   └── deploy.yml           # Manual dev deploy: plan → approval → apply → site upload
 ├── .pre-commit-config.yaml  # fmt / validate / tflint / terraform-docs hooks
 └── .tflint.hcl              # TFLint config (terraform + aws rulesets)
 ```
@@ -77,6 +80,34 @@ To release a version:
 3. Create an annotated git tag for that commit and push it.
 
 > **Open decision:** the git tag format (for example `vpc/v1.0.0` per module, or `v1.0.0` for the whole repo) and the first version number have not been chosen yet. Until they are, `<version-tag>` above is a placeholder.
+
+## CI/CD (GitHub Actions)
+
+AWS access uses GitHub OIDC. No AWS keys are stored in GitHub.
+
+| Workflow | Runs on | AWS role | What it does |
+|---|---|---|---|
+| `ci.yml` | Every pull request into `main` | `github-terraform-plan` (read-only) | `terraform fmt -check`, `validate` for each module, example and `environment/dev`, `tflint`, trivy config scan (report only), `ruff` on the Lambda code, and `terraform plan` for dev. The plan job is skipped for pull requests from forks |
+| `deploy.yml` | Manual only: Actions → **Deploy dev** → Run workflow on `main` | Plan job: `github-terraform-plan`. Apply job: `github-terraform-apply` | Saves a plan and lists the changes, waits for approval in the `dev` environment, applies exactly that plan, uploads `environment/dev/site/` to the bucket, invalidates CloudFront and smoke-tests the URLs |
+
+There is no destroy workflow; tear-down is manual (see `environment/dev/README.md`).
+
+**Setup in AWS (one time)**
+
+- IAM OIDC provider `token.actions.githubusercontent.com`, audience `sts.amazonaws.com`.
+- `github-terraform-plan`: `ReadOnlyAccess` plus read access to the state file and read/write access to its `.tflock` file. Trust `sub`:
+  - `repo:nchakra1-code@74561639/aws-modular-infra@1490317333:pull_request` (CI plan)
+  - `repo:nchakra1-code@74561639/aws-modular-infra@1490317333:ref:refs/heads/main` (deploy plan)
+- `github-terraform-apply`: trust `sub` `repo:nchakra1-code@74561639/aws-modular-infra@1490317333:environment:dev`, so only jobs in the approved `dev` environment can use it.
+
+GitHub puts the numeric owner ID (`@74561639`) and repository ID (`@1490317333`) into the OIDC `sub` claim. The trust policies must use this exact form; `repo:nchakra1-code/aws-modular-infra:...` without the IDs is rejected with `Not authorized to perform sts:AssumeRoleWithWebIdentity`. A deleted and re-created repository gets a new ID and needs the policies updated. CloudTrail (`AssumeRoleWithWebIdentity` events) shows the `sub` GitHub actually sent.
+
+**Setup in GitHub (one time)**
+
+- Environment `dev`: required reviewer, deployment branches limited to `main`.
+- Actions variables: `AWS_ROLE_TO_ASSUME_PLAN`, `AWS_ROLE_TO_ASSUME_APPLY`, `AWS_REGION` (`us-east-1`).
+
+The repository is public, so the workflows print only the list of resources and totals from `terraform plan`, not the full attribute diff. The saved plan artifact is kept for 1 day.
 
 ## Contributing
 

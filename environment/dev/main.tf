@@ -81,7 +81,9 @@ module "route53" {
 
   domain_name = local.domain_name
   zone_type   = "public"
-  create_zone = true
+  # The neelc.xyz zone is permanent and created outside Terraform (see README),
+  # so destroys never change the name servers set at GoDaddy. Only look it up.
+  create_zone = false
 
   records = [
     for d in local.app_domains : {
