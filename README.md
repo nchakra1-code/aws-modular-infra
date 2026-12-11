@@ -96,9 +96,11 @@ There is no destroy workflow; tear-down is manual (see `environment/dev/README.m
 
 - IAM OIDC provider `token.actions.githubusercontent.com`, audience `sts.amazonaws.com`.
 - `github-terraform-plan`: `ReadOnlyAccess` plus read access to the state file and read/write access to its `.tflock` file. Trust `sub`:
-  - `repo:nchakra1-code/aws-modular-infra:pull_request` (CI plan)
-  - `repo:nchakra1-code/aws-modular-infra:ref:refs/heads/main` (deploy plan)
-- `github-terraform-apply`: trust `sub` `repo:nchakra1-code/aws-modular-infra:environment:dev`, so only jobs in the approved `dev` environment can use it.
+  - `repo:nchakra1-code@74561639/aws-modular-infra@1490317333:pull_request` (CI plan)
+  - `repo:nchakra1-code@74561639/aws-modular-infra@1490317333:ref:refs/heads/main` (deploy plan)
+- `github-terraform-apply`: trust `sub` `repo:nchakra1-code@74561639/aws-modular-infra@1490317333:environment:dev`, so only jobs in the approved `dev` environment can use it.
+
+GitHub puts the numeric owner ID (`@74561639`) and repository ID (`@1490317333`) into the OIDC `sub` claim. The trust policies must use this exact form; `repo:nchakra1-code/aws-modular-infra:...` without the IDs is rejected with `Not authorized to perform sts:AssumeRoleWithWebIdentity`. A deleted and re-created repository gets a new ID and needs the policies updated. CloudTrail (`AssumeRoleWithWebIdentity` events) shows the `sub` GitHub actually sent.
 
 **Setup in GitHub (one time)**
 
