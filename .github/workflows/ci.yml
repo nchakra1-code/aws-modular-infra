@@ -120,7 +120,7 @@ jobs:
           terraform_wrapper: false
       - uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_PLAN }}
           aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
       - run: terraform init -lockfile=readonly
       - name: terraform plan

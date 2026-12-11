@@ -42,7 +42,7 @@ jobs:
           terraform_wrapper: false
       - uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_PLAN }}
           aws-region: ${{ env.AWS_REGION }}
       - run: terraform init -lockfile=readonly
       - name: terraform plan
@@ -98,7 +98,7 @@ jobs:
           terraform_wrapper: false
       - uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_APPLY }}
           aws-region: ${{ env.AWS_REGION }}
       - run: terraform init -lockfile=readonly
 

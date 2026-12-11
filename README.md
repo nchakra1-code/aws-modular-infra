@@ -103,7 +103,7 @@ There is no destroy workflow; tear-down is manual (see `environment/dev/README.m
 **Setup in GitHub (one time)**
 
 - Environment `dev`: required reviewer, deployment branches limited to `main`.
-- Actions variables: `AWS_PLAN_ROLE_ARN`, `AWS_APPLY_ROLE_ARN`, `AWS_REGION` (`us-east-1`).
+- Actions variables: `AWS_ROLE_TO_ASSUME_PLAN`, `AWS_ROLE_TO_ASSUME_APPLY`, `AWS_REGION` (`us-east-1`).
 
 The repository is public, so the workflows print only the list of resources and totals from `terraform plan`, not the full attribute diff. The saved plan artifact is kept for 1 day.
 
