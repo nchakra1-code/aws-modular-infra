@@ -13,7 +13,7 @@ The root module for the **dev** environment in **us-east-1**. It calls the share
 | Route tables | `vpc` | One per subnet, `0.0.0.0/0` → Internet Gateway |
 | UI bucket `neelc-ui-bucket-<suffix>` | `s3` | Private, SSE-S3, no versioning, bucket policy allowing only `neelc-cloudfront` to read |
 | ACM certificate | `acm` | `www.neelc.xyz` + `api.neelc.xyz`, DNS-validated, in us-east-1 (`aws.us_east_1` provider) |
-| Hosted zone `neelc.xyz` | `route53` | Public zone; its name servers are set at GoDaddy. Also holds the ACM validation CNAMEs |
+| Hosted zone `neelc.xyz` | `route53` (lookup only, `create_zone = false`) | Permanent public zone created once with the AWS CLI, outside Terraform; its name servers are set at GoDaddy. Terraform adds the ACM validation CNAMEs and the www/api alias records |
 | `www` / `api` records | `route53` | `A` alias records → CloudFront |
 | CloudFront `neelc-cloudfront` | `cloudfront` | OAC to the UI bucket, HTTPS redirect, aliases `www.neelc.xyz` + `api.neelc.xyz` with the ACM certificate (SNI, TLSv1.2_2021), PriceClass_100. `/api/*` (GET/HEAD, not cached) → `neelc-api` through a second OAC `neelc-cloudfront-lambda` |
 | Lambda `neelc-api` | `lambda` | Python 3.13, code in `lambda/neelc-api/handler.py`, execution role `neelc-api-exec`, function URL with `AWS_IAM` auth (callable only by `neelc-cloudfront`) |
@@ -28,7 +28,7 @@ The UI bucket policy is built in `main.tf` (`data.aws_iam_policy_document.ui_buc
 ### Order of creation
 
 ```
-Route 53 zone neelc.xyz ─► ACM certificate ─► validation CNAMEs ─► wait for ISSUED
+Route 53 zone neelc.xyz (existing, looked up) ─► ACM certificate ─► validation CNAMEs ─► wait for ISSUED
       ─► CloudFront (aliases + certificate) ─► www/api alias records
 
 CloudWatch log group ─► Lambda neelc-api ─► function URL ─► CloudFront (/api/* origin)
@@ -61,8 +61,10 @@ The state bucket is not managed by Terraform. Step 1 creates it with versioning 
 
 ## Deploy
 
+### One-time setup (already done for this account)
+
 ```bash
-# 1. One time only: create the state bucket (us-east-1)
+# State bucket (us-east-1)
 aws s3api create-bucket --bucket neelc-tfstate --region us-east-1
 aws s3api put-bucket-versioning --bucket neelc-tfstate \
   --versioning-configuration Status=Enabled
@@ -70,27 +72,38 @@ aws s3api put-public-access-block --bucket neelc-tfstate \
   --public-access-block-configuration \
   BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
 
-# 2. Deploy the dev environment
+# Permanent hosted zone. Terraform only looks it up, so destroys never change its name servers.
+aws route53 create-hosted-zone --name neelc.xyz --caller-reference "neelc-xyz-$(date +%s)"
+aws route53 list-hosted-zones-by-name --dns-name neelc.xyz   # note the zone ID
+aws route53 get-hosted-zone --id <zone-id> --query DelegationSet.NameServers
+# At GoDaddy: neelc.xyz → DNS → Nameservers → "I'll use my own nameservers",
+# enter the 4 name servers, save. Check:  dig NS neelc.xyz +short
+```
+
+The GitHub Actions setup (OIDC provider, `github-terraform-plan` / `github-terraform-apply` roles, the `dev` environment) is described in the [root README](../../README.md#cicd-github-actions).
+
+### With GitHub Actions (normal way)
+
+1. Merge your change into `main` through a pull request. CI checks it and shows a `terraform plan`.
+2. **Actions → Deploy dev → Run workflow** (branch `main`).
+3. Read the resource list in the **plan** job's summary, then approve the **apply** job.
+4. The apply job applies that saved plan, uploads `site/` to the bucket, invalidates CloudFront and checks that the site and `/api/hello` return HTTP 200.
+
+On a first deploy, ACM waits until it can see the validation records through the GoDaddy delegation, so the name servers must already be set.
+
+### From your Mac
+
+```bash
 cd environment/dev
 terraform init
-
-#    2a. First time only: create just the hosted zone and get its name servers
-terraform apply -target=module.route53.aws_route53_zone.this
-terraform output name_servers
-#    At GoDaddy: neelc.xyz → DNS → Nameservers → "I'll use my own nameservers",
-#    enter the 4 name servers above, save. Check:  dig NS neelc.xyz +short
-
-#    2b. Everything else. ACM waits (up to 75 min) until it can see the
-#        validation records through the GoDaddy delegation, then CloudFront is built.
 terraform plan
 terraform apply
 
-# 3. Upload UI content and clear the CloudFront cache
-aws s3 sync ./dist "s3://$(terraform output -raw ui_bucket_id)/"
+# Upload the site and clear the CloudFront cache
+aws s3 sync site/ "s3://$(terraform output -raw ui_bucket_id)/"
 aws cloudfront create-invalidation \
   --distribution-id "$(terraform output -raw cloudfront_distribution_id)" --paths "/*"
 ```
-
 
 ## Tear down
 
@@ -111,4 +124,4 @@ aws sns delete-topic --topic-arn "$TOPIC_ARN"
 # The neelc-tfstate state bucket is kept; delete it separately if no longer needed.
 ```
 
-Deleting the hosted zone stops `neelc.xyz` from resolving. A new zone gets new name servers, which must be set at GoDaddy again.
+`terraform destroy` removes the www/api and ACM validation records but keeps the hosted zone, because Terraform doesn't manage it. Delete the zone only if the domain is no longer used: `neelc.xyz` then stops resolving, and a new zone gets new name servers that must be set at GoDaddy again. There is no destroy workflow in CI on purpose.
