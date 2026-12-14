@@ -141,7 +141,7 @@ module "batch_fn" {
 
 ## Guidance for consuming teams
 
-- **Packaging.** The module zips everything in `source_dir` into `<root>/.build/<function_name>.zip` at plan time. Code changes change the hash, which redeploys the function. Keep `.build/` out of version control.
+- **Packaging.** The module zips everything in `source_dir` into `<root>/.build/<function_name>.zip` at plan time. Code changes change the hash, which redeploys the function. File permissions are fixed (`0666`) so the hash is the same on every machine. Keep `.build/` out of version control. With a saved plan (`plan -out` in one CI job, `apply` in another), copy `.build/` along with the plan file: `apply` reads the zip from disk.
 - **Dependencies.** Only the files in `source_dir` are deployed. Install third-party packages into that directory first (for example `pip install -r requirements.txt -t src/my-fn`). `boto3` is already in the Lambda runtime. Packages with compiled code must match `architecture`.
 - **Handler.** `handler` is `<file without .py>.<function>`. The default `lambda_function.lambda_handler` matches the AWS console template.
 - **Permissions.** The role can do nothing except write logs (when `use_cloudwatch = true`). The module has no input for extra permissions, so a function that calls other AWS services (S3, DynamoDB, …) needs a module change first.

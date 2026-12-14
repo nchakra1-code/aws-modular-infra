@@ -13,6 +13,10 @@ data "archive_file" "this" {
   type        = "zip"
   source_dir  = var.source_dir
   output_path = "${path.root}/.build/${var.function_name}.zip"
+
+  # Fixed file mode so the zip (and source_code_hash) is identical on macOS,
+  # Linux CI runners and Windows. Otherwise each machine shows a code update.
+  output_file_mode = "0666"
 }
 
 ################################################################################
