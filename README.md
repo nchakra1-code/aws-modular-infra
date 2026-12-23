@@ -20,6 +20,8 @@ Reusable Terraform modules for AWS, shared by every team in the organization.
 │   │   └── (same file set)
 │   ├── cloudwatch/          # Log group, log-pattern alarms, SNS, dashboard
 │   │   └── (same file set)
+│   ├── eks/                 # EKS cluster, managed node groups, add-ons, access entries
+│   │   └── (same file set)
 │   ├── lambda/              # Python Lambda + execution role, optional CloudWatch logging
 │   │   └── (same file set)
 │   ├── route53/             # Hosted zone (new or existing) + DNS records, name servers output
@@ -46,6 +48,7 @@ Reusable Terraform modules for AWS, shared by every team in the organization.
 | `vpc` | VPC with public subnets only, an Internet Gateway, one route table per subnet, optional CloudWatch flow logs and a locked default SG | [modules/vpc/README.md](modules/vpc/README.md) |
 | `cloudfront` | CloudFront distribution for a private S3 bucket using Origin Access Control, an optional ACM certificate with custom domains, optional access logs, and an optional Lambda function URL origin on a path such as `/api/*` with its own OAC (no bucket policy) | [modules/cloudfront/README.md](modules/cloudfront/README.md) |
 | `cloudwatch` | Log group (created, or an existing one read-only), optional log-pattern alarms with SNS notifications, and an optional auto-built dashboard | [modules/cloudwatch/README.md](modules/cloudwatch/README.md) |
+| `eks` | EKS cluster (API authentication mode, access entries) with managed node groups on per-group launch templates (IMDSv2, encrypted gp3), managed add-ons (vpc-cni, coredns, kube-proxy, optional EBS CSI driver and Pod Identity agent) with scoped IAM roles via Pod Identity or IRSA, optional KMS secrets encryption and control plane logs; every regional resource pinned to `region` | [modules/eks/README.md](modules/eks/README.md) |
 | `lambda` | Python Lambda function zipped from a source directory, with its own execution IAM role; `use_cloudwatch` sends logs to a log group from the `cloudwatch` module (or turns logging off); optional `AWS_IAM` function URL that only a given CloudFront distribution can call | [modules/lambda/README.md](modules/lambda/README.md) |
 | `route53` | Hosted zone (created, or an existing one looked up read-only), public or private, with simple and alias DNS records; outputs the name servers | [modules/route53/README.md](modules/route53/README.md) |
 | `s3` | Private bucket with a random name suffix, always-on encryption (SSE-S3 or SSE-KMS), enforced Block Public Access, ACLs disabled, and an optional caller-supplied bucket policy | [modules/s3/README.md](modules/s3/README.md) |

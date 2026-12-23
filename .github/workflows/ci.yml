@@ -40,6 +40,7 @@ jobs:
           - modules/acm
           - modules/cloudfront
           - modules/cloudwatch
+          - modules/eks
           - modules/lambda
           - modules/route53
           - modules/s3
